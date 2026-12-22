@@ -1,0 +1,25 @@
+---
+import ProjectView from '../../../components/ProjectView.astro';
+import { getOrderedProjects, getProjectSlug } from '../../../lib/projects';
+
+export async function getStaticPaths() {
+  const projects = await getOrderedProjects();
+  return projects.map((project, index) => ({
+    params: { slug: getProjectSlug(project) },
+    props: {
+      project,
+      previousProject: index > 0 ? projects[index - 1] : undefined,
+      nextProject: index < projects.length - 1 ? projects[index + 1] : undefined,
+    },
+  }));
+}
+
+const { project, previousProject, nextProject } = Astro.props;
+---
+
+<ProjectView
+  locale="en"
+  project={project}
+  previousProject={previousProject}
+  nextProject={nextProject}
+/>

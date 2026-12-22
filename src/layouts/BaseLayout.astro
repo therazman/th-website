@@ -1,0 +1,135 @@
+---
+import '../styles/global.css';
+import { SITE, type Locale } from '../data/site';
+import { UI, getAboutPath, getHomePath } from '../data/i18n';
+
+interface Props {
+  locale: Locale;
+  title?: string;
+  description?: string;
+  activeNav?: 'works' | 'about';
+  alternatePath: string;
+  ogImage?: string;
+}
+
+const {
+  locale,
+  title,
+  description = SITE.metaDescription[locale],
+  activeNav,
+  alternatePath,
+  ogImage,
+} = Astro.props;
+
+const t = UI[locale];
+const otherLocale: Locale = locale === 'ro' ? 'en' : 'ro';
+const fullTitle = title ? `${title} — ${SITE.name}` : SITE.name;
+const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
+const alternateUrl = new URL(alternatePath, SITE.url).toString();
+const roUrl = locale === 'ro' ? canonicalUrl : alternateUrl;
+const enUrl = locale === 'en' ? canonicalUrl : alternateUrl;
+const ogImageUrl = ogImage ? new URL(ogImage, SITE.url).toString() : undefined;
+const currentYear = new Date().getFullYear();
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="alternate" hreflang="ro" href={roUrl} />
+    <link rel="alternate" hreflang="en" href={enUrl} />
+    <link rel="alternate" hreflang="x-default" href={roUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:locale" content={locale === 'ro' ? 'ro_RO' : 'en_US'} />
+    {ogImageUrl && <meta property="og:image" content={ogImageUrl} />}
+    <meta name="twitter:card" content={ogImageUrl ? 'summary_large_image' : 'summary'} />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{t.skipToContent}</a>
+
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a class="site-brand" href={getHomePath(locale)}>
+          {SITE.name}
+        </a>
+
+        <nav class="site-nav" aria-label={locale === 'ro' ? 'Navigare principală' : 'Main navigation'}>
+          <a
+            class="site-nav__link"
+            href={getHomePath(locale)}
+            aria-current={activeNav === 'works' ? 'page' : undefined}
+          >
+            {t.nav.works}
+          </a>
+          <a
+            class="site-nav__link"
+            href={getAboutPath(locale)}
+            aria-current={activeNav === 'about' ? 'page' : undefined}
+          >
+            {t.nav.about}
+          </a>
+
+          <span class="lang-switch">
+            {locale === 'ro' ? (
+              <>
+                <span class="lang-switch__current" aria-current="true">RO</span>
+                <span aria-hidden="true">/</span>
+                <a class="lang-switch__link" href={alternatePath} hreflang="en" lang="en" aria-label={t.languageSwitchLabel}>
+                  EN
+                </a>
+              </>
+            ) : (
+              <>
+                <a class="lang-switch__link" href={alternatePath} hreflang="ro" lang="ro" aria-label={t.languageSwitchLabel}>
+                  RO
+                </a>
+                <span aria-hidden="true">/</span>
+                <span class="lang-switch__current" aria-current="true">EN</span>
+              </>
+            )}
+          </span>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <span>© {currentYear} {SITE.name}</span>
+        <div class="site-footer__links">
+          {SITE.contact.email && (
+            <a href={`mailto:${SITE.contact.email}`}>{SITE.contact.email}</a>
+          )}
+          {SITE.contact.instagram && (
+            <a href={SITE.contact.instagram} target="_blank" rel="noopener noreferrer">
+              Instagram
+            </a>
+          )}
+          <a href={alternatePath} hreflang={otherLocale} lang={otherLocale}>
+            {otherLocale === 'en' ? 'English' : 'Română'}
+          </a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

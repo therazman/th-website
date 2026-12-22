@@ -1,0 +1,142 @@
+---
+import { Picture, getImage } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE, type Locale } from '../data/site';
+import { UI, getHomePath, getProjectPath, type ProjectCategory } from '../data/i18n';
+import { getOrderedProjects, getProjectSlug } from '../lib/projects';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = UI[locale];
+const otherLocale: Locale = locale === 'ro' ? 'en' : 'ro';
+const projects = await getOrderedProjects();
+
+const categories: Array<'all' | ProjectCategory> = [
+  'all',
+  'exhibition',
+  'phd',
+  'workshop',
+  'sketch',
+];
+
+const availableCategories = new Set(projects.map((p) => p.data.category));
+const visibleCategories = categories.filter(
+  (cat) => cat === 'all' || availableCategories.has(cat),
+);
+
+const firstCover = projects[0]?.data.cover;
+const ogImg = firstCover
+  ? await getImage({ src: firstCover, width: 1200, format: 'jpeg', quality: 82 })
+  : undefined;
+---
+
+<BaseLayout
+  locale={locale}
+  activeNav="works"
+  alternatePath={getHomePath(otherLocale)}
+  ogImage={ogImg?.src}
+>
+  <div class="container">
+    <h1 class="sr-only">
+      {SITE.name} — {t.nav.works}
+    </h1>
+
+    <div class="portfolio-bar">
+      <p class="portfolio-tagline">{SITE.tagline[locale]}</p>
+
+      <div class="filter-bar" role="group" aria-label={locale === 'ro' ? 'Filtrare după categorie' : 'Filter by category'}>
+        {visibleCategories.map((cat) => (
+          <button
+            type="button"
+            class="filter-btn"
+            data-filter={cat}
+            aria-pressed={cat === 'all' ? 'true' : 'false'}
+          >
+            {t.filters[cat]}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <section class="project-grid" aria-label={t.nav.works}>
+      {projects.map((project, index) => {
+        const slug = getProjectSlug(project);
+        const href = getProjectPath(locale, slug);
+        const isPriority = index < 2;
+        const categoryLabel = t.categorySingular[project.data.category];
+        const metaLabel = project.data.year
+          ? `${categoryLabel} · ${project.data.year}`
+          : categoryLabel;
+        const focalPosition = project.data.coverPosition ?? 'center 25%';
+
+        return (
+          <article class="project-card" data-category={project.data.category}>
+            <a class="project-card__link" href={href}>
+              <div class="project-card__media">
+                <Picture
+                  src={project.data.cover}
+                  alt={project.data.title[locale]}
+                  formats={['avif', 'webp']}
+                  fallbackFormat="jpeg"
+                  widths={[540, 960]}
+                  sizes="(max-width: 720px) 100vw, 50vw"
+                  class="project-card__img"
+                  style={`object-position: ${focalPosition};`}
+                  loading={isPriority ? 'eager' : 'lazy'}
+                  fetchpriority={isPriority ? 'high' : undefined}
+                />
+              </div>
+              <div class="project-card__meta">
+                <h2 class="project-card__title">{project.data.title[locale]}</h2>
+                <span class="project-card__label">{metaLabel}</span>
+              </div>
+            </a>
+          </article>
+        );
+      })}
+    </section>
+  </div>
+
+  <script>
+    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter]'));
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('.project-card'));
+
+    function applyFilter(category: string, updateUrl = true) {
+      const valid = buttons.some((b) => b.dataset.filter === category);
+      const active = valid ? category : 'all';
+
+      for (const btn of buttons) {
+        btn.setAttribute('aria-pressed', String(btn.dataset.filter === active));
+      }
+
+      for (const card of cards) {
+        const match = active === 'all' || card.dataset.category === active;
+        card.hidden = !match;
+      }
+
+      if (updateUrl) {
+        const url = new URL(window.location.href);
+        if (active === 'all') {
+          url.searchParams.delete('cat');
+        } else {
+          url.searchParams.set('cat', active);
+        }
+        window.history.replaceState({}, '', url);
+      }
+    }
+
+    for (const btn of buttons) {
+      btn.addEventListener('click', () => {
+        applyFilter(btn.dataset.filter ?? 'all');
+      });
+    }
+
+    const initialCat = new URLSearchParams(window.location.search).get('cat');
+    if (initialCat) {
+      applyFilter(initialCat, false);
+    }
+  </script>
+</BaseLayout>

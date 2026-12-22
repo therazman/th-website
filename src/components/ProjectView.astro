@@ -1,0 +1,305 @@
+---
+import { Picture, getImage } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import type { Locale } from '../data/site';
+import { UI, getHomePath, getProjectPath } from '../data/i18n';
+import { getProjectSlug, type ProjectEntry } from '../lib/projects';
+
+interface Props {
+  locale: Locale;
+  project: ProjectEntry;
+  previousProject?: ProjectEntry;
+  nextProject?: ProjectEntry;
+}
+
+const { locale, project, previousProject, nextProject } = Astro.props;
+const t = UI[locale];
+const otherLocale: Locale = locale === 'ro' ? 'en' : 'ro';
+const slug = getProjectSlug(project);
+
+const title = project.data.title[locale];
+const summary = project.data.summary?.[locale];
+const location = project.data.location?.[locale];
+const medium = project.data.medium?.[locale];
+const categoryLabel = t.categorySingular[project.data.category];
+
+const ogImg = await getImage({
+  src: project.data.cover,
+  width: 1200,
+  format: 'jpeg',
+  quality: 82,
+});
+
+const lightboxItems = await Promise.all(
+  project.data.images.map(async (item, index) => {
+    const targetWidth = Math.min(item.src.width, 1600);
+    const optimized = await getImage({
+      src: item.src,
+      width: targetWidth,
+      format: 'webp',
+      quality: 84,
+    });
+    const alt = item.alt?.[locale] ?? `${title} — ${index + 1}`;
+    const caption = item.caption?.[locale] ?? '';
+    return {
+      src: item.src,
+      lightboxSrc: optimized.src,
+      width: optimized.attributes.width ?? targetWidth,
+      height: optimized.attributes.height ?? item.src.height,
+      isWide: item.src.width > item.src.height * 1.15,
+      alt,
+      caption,
+    };
+  }),
+);
+
+const hasSpecs = Boolean(project.data.year || location || medium);
+---
+
+<BaseLayout
+  locale={locale}
+  title={title}
+  description={summary ?? `${title} — ${categoryLabel}`}
+  activeNav="works"
+  alternatePath={getProjectPath(otherLocale, slug)}
+  ogImage={ogImg.src}
+>
+  <article class="container">
+    <a class="back-link" href={getHomePath(locale)}>
+      <span aria-hidden="true">←</span>
+      <span>{t.project.backToWorks}</span>
+    </a>
+
+    <header class="project-header">
+      <div>
+        <p class="project-header__eyebrow">{categoryLabel}</p>
+        <h1 class="project-header__title">{title}</h1>
+        {summary && <p class="project-header__summary">{summary}</p>}
+      </div>
+
+      {hasSpecs && (
+        <dl class="project-specs">
+          {project.data.year && (
+            <div class="project-specs__row">
+              <dt>{t.project.year}</dt>
+              <dd>{project.data.year}</dd>
+            </div>
+          )}
+          {location && (
+            <div class="project-specs__row">
+              <dt>{t.project.location}</dt>
+              <dd>{location}</dd>
+            </div>
+          )}
+          {medium && (
+            <div class="project-specs__row">
+              <dt>{t.project.medium}</dt>
+              <dd>{medium}</dd>
+            </div>
+          )}
+        </dl>
+      )}
+    </header>
+
+    <section class="artwork-list" aria-label={title}>
+      {lightboxItems.map((item, index) => (
+        <figure class:list={['artwork-item', { 'artwork-item--wide': item.isWide }]}>
+          <button
+            type="button"
+            class="artwork-trigger"
+            data-lightbox-index={index}
+            data-lightbox-src={item.lightboxSrc}
+            data-lightbox-alt={item.alt}
+            data-lightbox-caption={item.caption}
+            aria-label={`${t.project.openImage}: ${item.alt}`}
+          >
+            <Picture
+              src={item.src}
+              alt={item.alt}
+              formats={['avif', 'webp']}
+              fallbackFormat="jpeg"
+              widths={item.isWide ? [800, 1440] : [540, 960]}
+              sizes={item.isWide ? '(max-width: 1200px) 100vw, 1200px' : '(max-width: 760px) 100vw, 50vw'}
+              loading={index === 0 ? 'eager' : 'lazy'}
+              fetchpriority={index === 0 ? 'high' : undefined}
+            />
+          </button>
+          {item.caption && <figcaption class="artwork-caption">{item.caption}</figcaption>}
+        </figure>
+      ))}
+    </section>
+
+    {(previousProject || nextProject) && (
+      <nav class="project-pagination" aria-label={locale === 'ro' ? 'Navigare proiecte' : 'Project navigation'}>
+        <div>
+          {previousProject && (
+            <a
+              class="project-pagination__link"
+              href={getProjectPath(locale, getProjectSlug(previousProject))}
+            >
+              <span class="project-pagination__label">← {t.project.previousProject}</span>
+              <span class="project-pagination__title">{previousProject.data.title[locale]}</span>
+            </a>
+          )}
+        </div>
+        <div>
+          {nextProject && (
+            <a
+              class="project-pagination__link project-pagination__link--next"
+              href={getProjectPath(locale, getProjectSlug(nextProject))}
+            >
+              <span class="project-pagination__label">{t.project.nextProject} →</span>
+              <span class="project-pagination__title">{nextProject.data.title[locale]}</span>
+            </a>
+          )}
+        </div>
+      </nav>
+    )}
+  </article>
+
+  <dialog
+    id="artwork-lightbox"
+    class="lightbox"
+    {...({ closedby: 'any' } as Record<string, string>)}
+    aria-label={t.lightbox.dialogLabel}
+  >
+    <div class="lightbox__topbar">
+      <span id="lightbox-counter" aria-live="polite"></span>
+      <form method="dialog">
+        <button type="submit" class="lightbox__close" autofocus>
+          {t.lightbox.close}
+        </button>
+      </form>
+    </div>
+
+    <div class="lightbox__stage">
+      <button
+        type="button"
+        class="lightbox__nav lightbox__nav--prev"
+        id="lightbox-prev"
+        aria-label={t.lightbox.previous}
+      >
+        ←
+      </button>
+
+      <img id="lightbox-image" class="lightbox__img" src="" alt="" />
+
+      <button
+        type="button"
+        class="lightbox__nav lightbox__nav--next"
+        id="lightbox-next"
+        aria-label={t.lightbox.next}
+      >
+        →
+      </button>
+    </div>
+
+    <p id="lightbox-caption" class="lightbox__caption"></p>
+  </dialog>
+
+  <script>
+    const dialog = document.getElementById('artwork-lightbox') as HTMLDialogElement | null;
+    const triggers = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-lightbox-index]'),
+    );
+
+    if (dialog && triggers.length > 0) {
+      const imgEl = document.getElementById('lightbox-image') as HTMLImageElement;
+      const captionEl = document.getElementById('lightbox-caption') as HTMLElement;
+      const counterEl = document.getElementById('lightbox-counter') as HTMLElement;
+      const prevBtn = document.getElementById('lightbox-prev') as HTMLButtonElement;
+      const nextBtn = document.getElementById('lightbox-next') as HTMLButtonElement;
+
+      const items = triggers.map((btn) => ({
+        src: btn.dataset.lightboxSrc ?? '',
+        alt: btn.dataset.lightboxAlt ?? '',
+        caption: btn.dataset.lightboxCaption ?? '',
+      }));
+
+      let currentIndex = 0;
+
+      if (items.length <= 1) {
+        prevBtn.hidden = true;
+        nextBtn.hidden = true;
+      }
+
+      function render(index: number) {
+        currentIndex = (index + items.length) % items.length;
+        const item = items[currentIndex];
+        imgEl.src = item.src;
+        imgEl.alt = item.alt;
+        captionEl.textContent = item.caption;
+        counterEl.textContent = `${currentIndex + 1} / ${items.length}`;
+      }
+
+      for (const trigger of triggers) {
+        trigger.addEventListener('click', () => {
+          const idx = Number(trigger.dataset.lightboxIndex ?? '0');
+          render(idx);
+          dialog.showModal();
+        });
+      }
+
+      prevBtn.addEventListener('click', () => render(currentIndex - 1));
+      nextBtn.addEventListener('click', () => render(currentIndex + 1));
+
+      dialog.addEventListener('keydown', (event) => {
+        if (items.length <= 1) return;
+        if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+          render(currentIndex - 1);
+        } else if (event.key === 'ArrowRight') {
+          event.preventDefault();
+          render(currentIndex + 1);
+        }
+      });
+
+      // Touch swipe navigation inside lightbox
+      let touchStartX = 0;
+      dialog.addEventListener(
+        'touchstart',
+        (event) => {
+          touchStartX = event.changedTouches[0]?.clientX ?? 0;
+        },
+        { passive: true },
+      );
+      dialog.addEventListener(
+        'touchend',
+        (event) => {
+          if (items.length <= 1) return;
+          const deltaX = (event.changedTouches[0]?.clientX ?? 0) - touchStartX;
+          if (Math.abs(deltaX) > 48) {
+            render(deltaX > 0 ? currentIndex - 1 : currentIndex + 1);
+          }
+        },
+        { passive: true },
+      );
+
+      dialog.addEventListener('close', () => {
+        dialog.returnValue = '';
+      });
+
+      // Fallback light-dismiss for browsers without native <dialog closedby="any"> (e.g. Safari)
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        const isOutside = (e: PointerEvent) => {
+          const r = dialog.getBoundingClientRect();
+          return (
+            e.clientX < r.left ||
+            e.clientX > r.right ||
+            e.clientY < r.top ||
+            e.clientY > r.bottom
+          );
+        };
+        let pressedOutside = false;
+        dialog.addEventListener('pointerdown', (e) => {
+          pressedOutside = isOutside(e);
+        });
+        dialog.addEventListener('pointerup', (e) => {
+          if (pressedOutside && isOutside(e)) {
+            dialog.close();
+          }
+        });
+      }
+    }
+  </script>
+</BaseLayout>

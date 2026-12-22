@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { UI, getHomePath } from '../data/i18n';
+
+const t = UI.ro.notFound;
+---
+
+<BaseLayout locale="ro" title="404" alternatePath={getHomePath('en')}>
+  <section class="container not-found">
+    <p class="not-found__code">404</p>
+    <h1 class="not-found__title">{t.title}</h1>
+    <p class="not-found__text">{t.description}</p>
+    <a class="not-found__link" href={getHomePath('ro')}>← {t.backHome}</a>
+  </section>
+</BaseLayout>
