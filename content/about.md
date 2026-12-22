@@ -1,13 +1,13 @@
 ---
 layout: prose
 rss_ignore: true
-title: About
+title: Despre
 menu:
   main:
     weight: 90
 ---
 
-![alt](/poza.png?width=30)
+![Theodora Scurtu](/poza.png?width=30)
 
 Facultatea de Arte și Design
-Design Vestimentar-Design Textil
+Design Vestimentar – Design Textil

@@ -1,13 +1,9 @@
 ---
-description: Fashion and Beauty are a powerful form of self-expression. This category documents style through inspiring shots of street fashion, skincare products, avant-garde editorial photographs, and more.
+title: Lucrări doctorat
+weight: 3
 menus: "main"
-title: Lucrări Doctorat
-weight: 2
-categories: []
-params:
-  theme: light
 resources:
-  - src: mina-rad-V94CguEmeos-unsplash.jpg
+  - src: img7.png
     params:
       cover: true
 ---

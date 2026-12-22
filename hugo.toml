@@ -1,68 +1,41 @@
-
-
-baseURL = 'https://therazman.github.io/'
-languageCode = 'en-us'
+baseURL = 'https://www.theodorascurtu.com/'
+languageCode = 'ro-RO'
+defaultContentLanguage = 'ro'
 title = 'Theodora Scurtu'
 theme = 'gallery'
 
-copyright = "© Theodora Scurt"
-defaultContentLanguage = "en"
-disableKinds = ["taxonomy"]
+copyright = '© Theodora Scurtu'
+disableKinds = ['taxonomy']
 enableRobotsTXT = true
-timeZone = "Europe/Bucharest"
-timeout = "120s"
-
-
-
-
+timeZone = 'Europe/Bucharest'
+timeout = '120s'
 
 [params]
-  defaultTheme = "dark"
-  description = "Facultatea de Arte și Design"
+  defaultTheme = 'dark'
+  description = 'Facultatea de Arte și Design'
   [params.author]
-    email = "user@example.com"
-    name = "Theodora Scurtu"
+    name = 'Theodora Scurtu'
   [params.socialIcons]
-    facebook = "https://www.facebook.com/"
-    instagram = "https://www.instagram.com/"
-    github = "https://github.com/nicokaiser/hugo-theme-gallery/"
-    youtube = "https://www.youtube.com/"
-    email = "mailto:user@example.com"
-    #website = "https://example.com"
-    #mastodon = "https://example.com"
-    #pixelfed = "https://example.com"
-    #mixcloud = "https://example.com"
-    #flickr = "https://www.flickr.com"
-    #500px = "https://500px"
+    # Decomentează și adaugă linkurile reale când sunt gata:
+    # instagram = 'https://www.instagram.com/...'
+    # facebook = 'https://www.facebook.com/...'
   [params.gallery]
     #boxSpacing = 10
     #targetRowHeight = 288
     #targetRowHeightTolerance = 0.25
 
 [outputs]
-  home = ["HTML", "RSS"]
-  page = ["HTML"]
-  section = ["HTML"]
+  home = ['HTML', 'RSS']
+  page = ['HTML']
+  section = ['HTML']
 
 [imaging]
   quality = 75
-  resampleFilter = "CatmullRom"
+  resampleFilter = 'CatmullRom'
   [imaging.exif]
     disableDate = false
     disableLatLong = true
-    includeFields = "ImageDescription|Orientation"
-
-[module]
-  [module.hugoVersion]
-    min = "0.121.2"
-  [[module.imports]]
-    path = "gallery"
-
-[menu]
-  [[menu.footer]]
-    name = "GitHub"
-    url = "https://github.com/nicokaiser/hugo-theme-gallery/"
-    weight = 3
+    includeFields = 'ImageDescription|Orientation'
 
 [services]
   [services.rss]
